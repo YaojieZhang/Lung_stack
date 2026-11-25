@@ -709,6 +709,63 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--test-per-class", type=int, default=2, help="Held-out test samples per class")
     parser.add_argument("--val-per-class", type=int, default=1, help="Validation samples per class per fold")
     parser.add_argument("--random-seed", type=int, default=0, help="Random seed")
+    parser.add_argument(
+        "--label-mode",
+        default="three_class",
+        choices=(
+            "three_class",
+            "nonresponder_vs_responder",
+            "non_responder_vs_responder",
+        ),
+        help="Original-response to target-label mapping",
+    )
+    parser.add_argument(
+        "--cv-strategy",
+        default="legacy_holdout7",
+        choices=("legacy_holdout7", "repeated_nested_stratified_3fold"),
+        help="Patient-level evaluation protocol",
+    )
+    parser.add_argument("--outer-repeats", type=int, default=5)
+    parser.add_argument("--outer-folds", type=int, default=3)
+    parser.add_argument("--inner-folds", type=int, default=3)
+    parser.add_argument("--split-seed", type=int, default=42)
+    parser.add_argument(
+        "--cv-splits-path",
+        default=None,
+        help="Optional cv_splits.json to reuse exactly across experiments",
+    )
+    parser.add_argument("--sampling-seed", type=int, default=42)
+    parser.add_argument(
+        "--model-seeds",
+        default="0",
+        help="Comma-separated model initialization seeds",
+    )
+    parser.add_argument(
+        "--train-sampling-mode",
+        default="legacy_contiguous",
+        choices=("legacy_contiguous", "epoch_random"),
+    )
+    parser.add_argument("--train-cell-sets-per-patient", type=int, default=None)
+    parser.add_argument(
+        "--eval-sampling-mode",
+        default="legacy_contiguous",
+        choices=("legacy_contiguous", "fixed_random"),
+    )
+    parser.add_argument(
+        "--class-weighting",
+        default="none",
+        choices=("none", "balanced"),
+    )
+    parser.add_argument("--outer-test-sampling-manifest-dir", default=None)
+    parser.add_argument(
+        "--outer-test-sampling-policy",
+        default="generate_or_reuse",
+        choices=("generate", "reuse", "generate_or_reuse"),
+    )
+    parser.add_argument(
+        "--overwrite-outer-test-sampling-manifest",
+        action="store_true",
+    )
     parser.add_argument("--device", default="auto", help="cuda, cpu, or auto")
     parser.add_argument(
         "--test-sample-ids",
@@ -733,11 +790,15 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def main(argv: Optional[list[str]] = None) -> None:
-    parser = build_parser()
-    args = parser.parse_args(argv)
-    logging.basicConfig(level=logging.INFO)
+def run_legacy_training(args: argparse.Namespace) -> None:
+    """Run the unchanged fixed-holdout legacy workflow."""
 
+    if args.label_mode != "three_class":
+        log.warning(
+            "--label-mode=%s is ignored by legacy_holdout7; select "
+            "repeated_nested_stratified_3fold for mapped targets",
+            args.label_mode,
+        )
     torch.manual_seed(args.random_seed)
     device = resolve_device(args.device)
     output_dir = Path(args.output_dir)
@@ -820,6 +881,28 @@ def main(argv: Optional[list[str]] = None) -> None:
         "best_by_mean_val_patient_macro_f1": best_by_val_macro_f1,
     }
     write_json(summary, output_dir / "runs_summary.json")
+
+
+def run_repeated_nested_training(args: argparse.Namespace) -> None:
+    """Run repeated nested patient-level CV without outer-test leakage."""
+
+    from .nested_runner import run_repeated_nested_training as run_nested
+
+    run_nested(args)
+
+
+def main(argv: Optional[list[str]] = None) -> None:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    logging.basicConfig(level=logging.INFO)
+    if args.cv_strategy == "repeated_nested_stratified_3fold":
+        if args.folds != "all":
+            log.warning("--folds is ignored by repeated nested CV; every outer fold is required")
+        if args.train_sampling_mode == "epoch_random" and args.train_cell_sets_per_patient is None:
+            parser.error("--train-cell-sets-per-patient is required for epoch_random sampling")
+        run_repeated_nested_training(args)
+    else:
+        run_legacy_training(args)
 
 
 if __name__ == "__main__":

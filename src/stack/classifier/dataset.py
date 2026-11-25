@@ -11,6 +11,8 @@ import torch
 
 from ..data.gene_processing import safe_decode_array
 from ..sample_id_sampling import GroupedSample, GroupedTestSamplerDataset, _ordered_unique
+from .labels import LabelMapping
+from .sampling_manifest import compute_sampling_plan_hash, stable_string_seed
 
 log = logging.getLogger(__name__)
 
@@ -219,6 +221,13 @@ class CellSetClassificationDataset(GroupedTestSamplerDataset):
         gene_name_col: Optional[str] = None,
         filter_organism: bool = True,
         random_state: Optional[int] = 42,
+        label_mapping: Optional[LabelMapping] = None,
+        sampling_mode: str = "legacy_contiguous",
+        cell_sets_per_patient: Optional[int] = None,
+        sampling_seed: int = 42,
+        split_identifier: str = "",
+        precomputed_cell_sets: Optional[Mapping[str, Sequence[np.ndarray]]] = None,
+        manifest_path: Optional[str] = None,
     ) -> None:
         if split not in {"train", "val", "test"}:
             raise ValueError("split must be 'train', 'val', or 'test'")
@@ -226,12 +235,50 @@ class CellSetClassificationDataset(GroupedTestSamplerDataset):
         self.split = split
         self.test_sample_ids = set(test_sample_ids)
         self.val_sample_ids = set(val_sample_ids)
-        self.sample_ids = None if sample_ids is None else set(sample_ids)
+        self.sample_id_order = (
+            None if sample_ids is None else tuple(str(sample_id) for sample_id in sample_ids)
+        )
+        self.sample_ids = None if self.sample_id_order is None else set(self.sample_id_order)
         self.label_col = label_col
-        self.labels = tuple(labels)
+        allowed_sampling_modes = {
+            "legacy_contiguous",
+            "epoch_random",
+            "fixed_random",
+            "precomputed_manifest",
+        }
+        if sampling_mode not in allowed_sampling_modes:
+            raise ValueError(
+                f"Unknown sampling_mode {sampling_mode!r}; expected {sorted(allowed_sampling_modes)}"
+            )
+        if sampling_mode == "epoch_random" and split != "train":
+            raise ValueError("epoch_random sampling is only valid for split='train'")
+        if sampling_mode == "epoch_random" and cell_sets_per_patient is None:
+            raise ValueError("epoch_random sampling requires cell_sets_per_patient")
+        if sampling_mode != "legacy_contiguous" and max_samples is not None:
+            raise ValueError("max_samples is only valid with legacy_contiguous sampling")
+        if sampling_mode == "precomputed_manifest" and precomputed_cell_sets is None:
+            raise ValueError("precomputed_manifest sampling requires precomputed_cell_sets")
+        if cell_sets_per_patient is not None and cell_sets_per_patient < 1:
+            raise ValueError("cell_sets_per_patient must be at least 1")
+
+        self.label_mapping = label_mapping
+        self.labels = (
+            tuple(label_mapping.output_labels) if label_mapping is not None else tuple(labels)
+        )
         self._label_to_idx = {label: idx for idx, label in enumerate(self.labels)}
         self.label_to_idx = dict(self._label_to_idx)
         self.sample_labels: list[int] = []
+        self.patient_cell_pools: dict[str, np.ndarray] = {}
+        self.patient_original_labels: dict[str, str] = {}
+        self.patient_target_labels: dict[str, int] = {}
+        self.sampling_mode = sampling_mode
+        self.cell_sets_per_patient = cell_sets_per_patient
+        self.sampling_seed = int(sampling_seed)
+        self.split_identifier = str(split_identifier)
+        self.precomputed_cell_sets = precomputed_cell_sets
+        self.manifest_path = manifest_path
+        self.current_epoch = 0
+        self.sampling_plan_hash = ""
 
         super().__init__(
             adata_or_path,
@@ -272,7 +319,9 @@ class CellSetClassificationDataset(GroupedTestSamplerDataset):
             return is_val_sample
         return not is_test_sample and not is_val_sample
 
-    def _label_for_group(self, sample_id: str, label_values: np.ndarray) -> int:
+    def _labels_for_group(
+        self, sample_id: str, label_values: np.ndarray
+    ) -> tuple[str, str, int]:
         group_labels = label_values[self.group_values == sample_id]
         unique_labels = sorted(
             {label for label in group_labels if not _is_missing_label(label)}
@@ -282,12 +331,26 @@ class CellSetClassificationDataset(GroupedTestSamplerDataset):
                 f"Expected exactly one response label for sample_id {sample_id}, got {unique_labels}"
             )
 
-        label = unique_labels[0]
-        if label not in self._label_to_idx:
+        original_label = unique_labels[0]
+        if self.label_mapping is None:
+            target_label = original_label
+        else:
+            try:
+                target_label = self.label_mapping.original_to_output[original_label]
+            except KeyError as exc:
+                raise ValueError(
+                    f"Unsupported original label '{original_label}' for sample_id {sample_id}; "
+                    f"expected {tuple(self.label_mapping.original_to_output)}"
+                ) from exc
+        if target_label not in self._label_to_idx:
             raise ValueError(
-                f"Unsupported label '{label}' for sample_id {sample_id}; expected {self.labels}"
+                f"Unsupported target label '{target_label}' for sample_id {sample_id}; "
+                f"expected {self.labels}"
             )
-        return self._label_to_idx[label]
+        return original_label, target_label, self._label_to_idx[target_label]
+
+    def _label_for_group(self, sample_id: str, label_values: np.ndarray) -> int:
+        return self._labels_for_group(sample_id, label_values)[2]
 
     def _generate_samples(self) -> None:
         log.info(
@@ -308,7 +371,10 @@ class CellSetClassificationDataset(GroupedTestSamplerDataset):
         self.sample_labels = []
         self.group_obs_indices = {}
 
-        for sample_id in _ordered_unique(self.group_values):
+        ordered_sample_ids = _ordered_unique(self.group_values)
+        if self.sampling_mode != "legacy_contiguous" and self.sample_id_order is not None:
+            ordered_sample_ids = list(self.sample_id_order)
+        for sample_id in ordered_sample_ids:
             if not self._should_use_group(sample_id):
                 continue
 
@@ -320,14 +386,179 @@ class CellSetClassificationDataset(GroupedTestSamplerDataset):
             if len(group_local_indices) == 0:
                 continue
 
-            label_idx = self._label_for_group(sample_id, label_values)
+            original_label, _target_label, label_idx = self._labels_for_group(
+                sample_id, label_values
+            )
+            self.patient_cell_pools[sample_id] = group_local_indices.copy()
+            self.patient_original_labels[sample_id] = original_label
+            self.patient_target_labels[sample_id] = label_idx
             self.group_obs_indices[sample_id] = human_obs_indices[group_local_indices]
-            self._append_group_samples(sample_id, group_local_indices, label_idx)
+            if self.sampling_mode == "legacy_contiguous":
+                self._append_group_samples(sample_id, group_local_indices, label_idx)
+
+        if self.sampling_mode != "legacy_contiguous" and self.sample_id_order is not None:
+            missing_sample_ids = [
+                sample_id
+                for sample_id in self.sample_id_order
+                if sample_id not in self.patient_cell_pools
+            ]
+            if missing_sample_ids:
+                raise ValueError(
+                    f"split={self.split_identifier} contains unknown or empty sample_ids "
+                    f"{missing_sample_ids}"
+                )
+
+        if self.sampling_mode != "legacy_contiguous":
+            self._regenerate_sampling_plan(epoch=0)
+        else:
+            self.sampling_plan_hash = compute_sampling_plan_hash(self.samples)
 
         log.info("Generated %s %s classifier samples", len(self.samples), self.split)
         present_label_indices = sorted(set(self.sample_labels))
         self.label_to_idx = {
             self.labels[label_idx]: label_idx for label_idx in present_label_indices
+        }
+
+    @staticmethod
+    def _sample_from_expanded_indices(
+        sample_id: str, expanded_indices: np.ndarray
+    ) -> GroupedSample:
+        expanded = np.asarray(expanded_indices, dtype=np.int64)
+        unique_indices, inverse = np.unique(expanded, return_inverse=True)
+        return GroupedSample(sample_id, unique_indices, inverse.astype(np.int64))
+
+    @staticmethod
+    def _expanded_indices(sample: GroupedSample) -> np.ndarray:
+        return np.asarray(sample.local_indices_to_load)[np.asarray(sample.reindexing_map)]
+
+    def _patient_rng(self, sample_id: str, epoch: int) -> np.random.RandomState:
+        derived = (
+            self.sampling_seed
+            + epoch
+            + stable_string_seed(f"{self.split_identifier}|{sample_id}")
+        ) % (2**32 - 1)
+        return np.random.RandomState(derived)
+
+    def _fixed_random_sets(
+        self, sample_id: str, pool: np.ndarray, n_sets: int
+    ) -> list[np.ndarray]:
+        rng = self._patient_rng(sample_id, 0)
+        needed = n_sets * self.sample_size
+        stream: list[int] = []
+        while len(stream) < needed:
+            stream.extend(int(value) for value in rng.permutation(pool))
+        return [
+            np.asarray(stream[index * self.sample_size : (index + 1) * self.sample_size])
+            for index in range(n_sets)
+        ]
+
+    def _regenerate_sampling_plan(self, *, epoch: int) -> None:
+        samples: list[GroupedSample] = []
+        labels: list[int] = []
+        for sample_id, pool in self.patient_cell_pools.items():
+            if self.sampling_mode == "precomputed_manifest":
+                assert self.precomputed_cell_sets is not None
+                if sample_id not in self.precomputed_cell_sets:
+                    raise ValueError(
+                        f"precomputed manifest is missing sample_id {sample_id}"
+                    )
+                expanded_sets = [
+                    np.asarray(indices, dtype=np.int64)
+                    for indices in self.precomputed_cell_sets[sample_id]
+                ]
+            elif self.sampling_mode == "fixed_random":
+                n_sets = self.cell_sets_per_patient or int(
+                    np.ceil(len(pool) / self.sample_size)
+                )
+                expanded_sets = self._fixed_random_sets(sample_id, pool, n_sets)
+            else:
+                assert self.cell_sets_per_patient is not None
+                rng = self._patient_rng(sample_id, epoch)
+                replace = len(pool) < self.sample_size
+                if replace:
+                    log.warning(
+                        "sample_id %s has %s cells below sample_size=%s; sampling with replacement",
+                        sample_id,
+                        len(pool),
+                        self.sample_size,
+                    )
+                expanded_sets = [
+                    rng.choice(pool, size=self.sample_size, replace=replace)
+                    for _ in range(self.cell_sets_per_patient)
+                ]
+
+            pool_set = set(int(value) for value in pool)
+            for cell_set_index, expanded in enumerate(expanded_sets):
+                if expanded.shape != (self.sample_size,):
+                    raise ValueError(
+                        f"sample_id {sample_id} cell_set_index={cell_set_index} has "
+                        f"size {len(expanded)}; expected {self.sample_size}"
+                    )
+                invalid = [int(value) for value in expanded if int(value) not in pool_set]
+                if invalid:
+                    raise ValueError(
+                        f"sample_id {sample_id} cell_set_index={cell_set_index} contains "
+                        f"indices outside its patient pool: {invalid[:5]}"
+                    )
+                samples.append(self._sample_from_expanded_indices(sample_id, expanded))
+                labels.append(self.patient_target_labels[sample_id])
+
+        self.samples = samples
+        self.sample_labels = labels
+        self.current_epoch = epoch
+        self.sampling_plan_hash = compute_sampling_plan_hash(samples)
+
+    def set_epoch(self, epoch: int) -> None:
+        """Regenerate only epoch-random training samples for ``epoch``."""
+
+        if self.sampling_mode == "epoch_random" and self.split == "train":
+            self._regenerate_sampling_plan(epoch=int(epoch))
+
+    def get_cell_set_indices(self, idx: int) -> np.ndarray:
+        """Return the exact filtered-data local indices for one cell set."""
+
+        return self._expanded_indices(self.samples[idx]).copy()
+
+    def get_sampling_diagnostics(self) -> dict[str, object]:
+        """Summarize patient coverage and repeated-cell use for the current plan."""
+
+        by_patient: dict[str, list[np.ndarray]] = {}
+        for sample in self.samples:
+            by_patient.setdefault(sample.group_value, []).append(
+                self._expanded_indices(sample)
+            )
+        unique_counts: dict[str, int] = {}
+        coverage: dict[str, float] = {}
+        across_reuse: dict[str, float] = {}
+        duplicate_positions = 0
+        total_positions = 0
+        set_counts: list[int] = []
+        for sample_id, cell_sets in by_patient.items():
+            flattened = np.concatenate(cell_sets)
+            unique_count = len(np.unique(flattened))
+            pool_size = len(self.patient_cell_pools[sample_id])
+            unique_counts[sample_id] = unique_count
+            coverage[sample_id] = unique_count / pool_size if pool_size else 0.0
+            across_reuse[sample_id] = (
+                1.0 - unique_count / len(flattened) if len(flattened) else 0.0
+            )
+            set_counts.append(len(cell_sets))
+            for cell_set in cell_sets:
+                duplicate_positions += len(cell_set) - len(np.unique(cell_set))
+                total_positions += len(cell_set)
+        uniform_count = set_counts[0] if set_counts and len(set(set_counts)) == 1 else None
+        return {
+            "epoch": self.current_epoch,
+            "n_patients": len(by_patient),
+            "cell_sets_per_patient": uniform_count,
+            "total_cell_sets": len(self.samples),
+            "unique_cells_sampled_per_patient": unique_counts,
+            "coverage_ratio_per_patient": coverage,
+            "within_set_duplicate_rate": (
+                duplicate_positions / total_positions if total_positions else 0.0
+            ),
+            "across_set_reuse_rate": across_reuse,
+            "sampling_plan_hash": self.sampling_plan_hash,
         }
 
     def _append_group_samples(
@@ -372,7 +603,23 @@ class CellSetClassificationDataset(GroupedTestSamplerDataset):
             "sample_id": sample.group_value,
             "split": self.split,
             "label": self.labels[label_idx],
+            "original_response": self.patient_original_labels[sample.group_value],
+            "target_label": self.labels[label_idx],
+            "target_index": label_idx,
             "n_unique_cells_loaded": len(sample.local_indices_to_load),
+            "cell_set_index": sum(
+                1
+                for previous in self.samples[:idx]
+                if previous.group_value == sample.group_value
+            ),
+            "sampling_mode": self.sampling_mode,
+            "sampling_source": (
+                "precomputed_manifest"
+                if self.sampling_mode == "precomputed_manifest"
+                else self.sampling_mode
+            ),
+            "sampling_plan_hash": self.sampling_plan_hash,
+            "manifest_path": self.manifest_path or "",
         }
         return (
             torch.from_numpy(expression_data).float(),
