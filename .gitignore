@@ -65,7 +65,7 @@ Thumbs.db
 checkpoints/
 lightning_logs/
 wandb/
-data/
+/data/
 *.pt
 *.pth
 *.ckpt
@@ -76,3 +76,10 @@ data/
 *.npy
 *.npz
 *.pkl
+
+# Pan-ICI generated patient manifests, embeddings and predictions
+/cache/pan_ici_v3/
+/outputs/classifier/pan_ici_v3/
+/outputs/
+/cache/pan_ici_20261126/
+/outputs/classifier/pan_ici_20261126/

@@ -1,0 +1,12 @@
+task: pre_pbmc
+timepoint: pre
+tissue: blood
+sources:
+  GSE306542: all
+  zenodo_17342100: all
+  GSE317309: all
+expected_R_NR:
+  GSE306542: [6, 6]
+  zenodo_17342100: [4, 4]
+  GSE317309: [0, 18]
+dev_specimens: 38

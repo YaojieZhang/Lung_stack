@@ -1,0 +1,325 @@
+chenlulab_huaxi:
+  slot: X
+  gene_key: gene_symbol
+  filename: chenlulab_huaxi_verified_1115.h5ad
+  evidence: chenlulab_huaxi raw_data.csv.gz with meta.csv
+E_MTAB_6149_6653:
+  slot: X
+  gene_key: gene_symbol
+  filename: E_MTAB_6149_6653_verified_1115.h5ad
+  evidence: chenlulab_huaxi raw_data.csv.gz with meta.csv
+E_MTAB_6308:
+  slot: X
+  gene_key: ensembl_gene_id
+  filename: E-MTAB-6308_verified_1115.h5ad
+  exclude_ssl: Fractional EBI quantification
+  evidence: X is EBI Single Cell Expression Atlas aggregated_filtered_counts.mtx, the official unnormalized raw
+    quantification matrix. 20595190 nonzero entries are fractional (e.g. 1.5), so values have been preserved as
+    supplied rather than rounded to integer. Only endothelial cells from human lung tissue/cultu | https://www.ebi.ac.uk/gxa/sc/experiments/E-MTAB-6308/Downloads;
+    BioStudies SDRF E-MTAB-6308
+E_MTAB_13526:
+  slot: X
+  gene_key: _index
+  filename: E_MTAB_13526_verified_1115.h5ad
+  evidence: Workbook sheet2 source_h5ad, verified expression and integer-count scan
+GSE111898:
+  slot: X
+  gene_key: gene_symbol
+  filename: GSE111898_verified_1115.h5ad
+  evidence: https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE111898; scRNA subseries GSE111894 and GSE111896
+GSE119911:
+  slot: X
+  gene_key: _index
+  filename: GSE119911_verified_1115.h5ad
+  exclude_ssl: Submitter TPM
+  evidence: GEO submitter matrix, TPM values; not raw UMI counts
+GSE123904:
+  slot: X
+  gene_key: gene_symbol
+  filename: GSE123904_verified_1115.h5ad
+  evidence: https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE123904
+GSE131907:
+  slot: X
+  gene_key: gene
+  filename: GSE131907_verified_1115.h5ad
+  evidence: Workbook sheet2 source_h5ad, verified expression and integer-count scan
+GSE136246:
+  slot: X
+  gene_key: _index
+  filename: GSE136246_verified_1115.h5ad
+  exclude_ssl: Normalized dense expression with negative values
+  evidence: GEO human normalized combined matrix; dense, includes negative values; not raw counts
+GSE139555:
+  slot: X
+  gene_key: gene_symbol
+  filename: GSE139555_verified_1115.h5ad
+  evidence: https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE139555
+GSE144945:
+  slot: X
+  gene_key: gene_symbol
+  filename: GSE144945_verified_1115.h5ad
+  evidence: Workbook sheet2 source_h5ad, verified expression and integer-count scan
+GSE148071:
+  slot: X
+  gene_key: _index
+  filename: GSE148071_verified_1115.h5ad
+  evidence: Workbook sheet2 source_h5ad, verified expression and integer-count scan
+GSE149383:
+  slot: X
+  gene_key: gene_symbol
+  filename: GSE149383_verified_1115.h5ad
+  evidence: https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE149383
+GSE151537_GSE151531:
+  slot: X
+  gene_key: gene_symbol
+  filename: GSE151537_GSE151531_verified_1115.h5ad
+  evidence: Workbook sheet2 source_h5ad, verified expression and integer-count scan
+GSE153935:
+  slot: X
+  gene_key: gene_symbol
+  filename: GSE153935_verified_1115.h5ad
+  evidence: https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE153935
+GSE154826:
+  slot: X
+  gene_key: gene_symbol
+  filename: GSE154826_verified_1115.h5ad
+  evidence: GEO raw feature-barcode matrices; Leader et al., Cancer Cell 2021
+GSE162498:
+  slot: X
+  gene_key: _index
+  filename: GSE162498_verified_1115.h5ad
+  ensembl: true
+  evidence: Raw UMI totals match Seurat nCount_RNA for 54247 of 54247 cells; detected-gene counts match Seurat nFeature_RNA
+    for 54247 of 54247 cells.
+GSE164789:
+  slot: X
+  gene_key: gene_symbol
+  filename: GSE164789_verified_1115.h5ad
+  evidence: GEO submitter gene-barcode MTX counts; 62 GEX samples; 16 TCR samples excluded
+GSE171145:
+  slot: X
+  gene_key: _index
+  filename: GSE171145_verified_1115.h5ad
+  evidence: Workbook sheet2 source_h5ad, verified expression and integer-count scan
+GSE176021:
+  slot: X
+  gene_key: _index
+  filename: GSE176021_verified_1115.h5ad
+  evidence: Workbook sheet2 source_h5ad, verified expression and integer-count scan
+GSE179994:
+  slot: X
+  gene_key: _index
+  filename: GSE179994_verified_1115.h5ad
+  evidence: Workbook sheet2 source_h5ad, verified expression and integer-count scan
+GSE183219:
+  slot: X
+  gene_key: gene_symbol
+  filename: GSE183219_verified_1115.h5ad
+  evidence: Workbook sheet2 source_h5ad, verified expression and integer-count scan
+GSE185204:
+  slot: X
+  gene_key: _index
+  filename: GSE185204_verified_1115.h5ad
+  evidence: Workbook sheet2 source_h5ad, verified expression and integer-count scan
+GSE189357:
+  slot: X
+  gene_key: gene_symbol
+  filename: GSE189357_verified_1115.h5ad
+  evidence: Workbook sheet2 source_h5ad, verified expression and integer-count scan
+GSE194070:
+  slot: X
+  gene_key: Gene
+  filename: GSE194070_verified_1115.h5ad
+  evidence: Workbook sheet2 source_h5ad, verified expression and integer-count scan
+GSE198291:
+  slot: X
+  gene_key: gene_symbol
+  filename: GSE198291_verified_1115.h5ad
+  evidence: https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE198291
+GSE200972:
+  slot: X
+  gene_key: _index
+  filename: GSE200972_verified_1115.h5ad
+  evidence: Workbook sheet2 source_h5ad, verified expression and integer-count scan
+GSE205335:
+  slot: X
+  gene_key: gene_symbol
+  filename: GSE205335_verified_1115.h5ad
+  evidence: Workbook sheet2 source_h5ad, verified expression and integer-count scan
+GSE207422:
+  slot: X
+  gene_key: index
+  filename: GSE207422_verified_1126.h5ad
+  evidence: Workbook sheet2 source_h5ad, verified expression and integer-count scan
+GSE211068:
+  slot: X
+  gene_key: _index
+  filename: GSE211068_verified_1115.h5ad
+  evidence: GSE211068
+GSE223499:
+  slot: X
+  gene_key: gene_symbol
+  filename: GSE223499_verified_1115.h5ad
+  evidence: Workbook sheet2 source_h5ad, verified expression and integer-count scan
+GSE229253:
+  slot: X
+  gene_key: _index
+  filename: GSE229253_verified_1115.h5ad
+  evidence: Workbook sheet2 source_h5ad, verified expression and integer-count scan
+GSE229353:
+  slot: X
+  gene_key: _index
+  filename: GSE229353_verified_1115.h5ad
+  evidence: GSE229353
+GSE235500:
+  slot: X
+  gene_key: _index
+  filename: GSE235500_verified_1115.h5ad
+  evidence: Workbook sheet2 source_h5ad, verified expression and integer-count scan
+GSE241934:
+  slot: X
+  gene_key: _index
+  filename: GSE241934_verified_1115.h5ad
+  exclude_ssl: 'Pending provenance: real-world cohort shares investigator P-series with GSE243013 (see local patient_ids_correction.md
+    and study sample tables).'
+  evidence: Workbook sheet2 source_h5ad, verified expression and integer-count scan
+GSE243013:
+  slot: X
+  gene_key: _index
+  filename: GSE243013_verified_1115.h5ad
+  evidence: Workbook sheet2 source_h5ad, verified expression and integer-count scan
+GSE253013:
+  slot: X
+  gene_key: _index
+  filename: GSE253013_verified_1115.h5ad
+  evidence: Workbook sheet2 source_h5ad, verified expression and integer-count scan
+GSE253718:
+  slot: X
+  gene_key: gene_symbol
+  filename: GSE253718_verified_1115.h5ad
+  evidence: GSE253718; GEO author count matrices; PRJNA1066819
+GSE274934:
+  slot: X
+  gene_key: gene_symbols
+  filename: GSE274934_verified_1115.h5ad
+  obs_species: species
+  var_species: species
+  evidence: Workbook sheet2 source_h5ad, verified expression and integer-count scan
+GSE276139:
+  slot: X
+  gene_key: gene_symbols
+  filename: GSE276139_verified_1115.h5ad
+  evidence: Workbook sheet2 source_h5ad, verified expression and integer-count scan
+GSE288479:
+  slot: X
+  gene_key: _index
+  filename: GSE288479_verified_1115.h5ad
+  evidence: Workbook sheet2 source_h5ad, verified expression and integer-count scan
+GSE291670:
+  slot: X
+  gene_key: gene_symbol
+  filename: GSE291670_verified_1115.h5ad
+  evidence: Workbook sheet2 source_h5ad, verified expression and integer-count scan
+GSE293360:
+  slot: X
+  gene_key: gene_symbol
+  filename: GSE293360_verified_1115.h5ad
+  evidence: GSE293360; author GEO filtered count matrices; PMID 41024301
+GSE300685:
+  slot: X
+  gene_key: gene_symbols
+  filename: GSE300685_verified_1115.h5ad
+  obs_species: species
+  var_species: species
+  evidence: Workbook sheet2 source_h5ad, verified expression and integer-count scan
+GSE304741:
+  slot: X
+  gene_key: _index
+  filename: GSE304741_verified_1115.h5ad
+  evidence: GSE304741
+GSE306542:
+  slot: X
+  gene_key: gene_symbol
+  filename: GSE306542_verified_1115.h5ad
+  evidence: Workbook sheet2 source_h5ad, verified expression and integer-count scan
+GSE317309:
+  slot: X
+  gene_key: gene_symbols
+  filename: GSE317309_verified_1115.h5ad
+  obs_species: species
+  var_species: species
+  evidence: Workbook sheet2 source_h5ad, verified expression and integer-count scan
+GSE325196:
+  slot: X
+  gene_key: gene_symbol
+  filename: GSE325196_verified_1115.h5ad
+  evidence: GSE325196 lung-origin single-nucleus RNA-seq; GEO counts; PMID 42666958 Table S1
+GSE325414:
+  slot: X
+  gene_key: gene_symbol
+  filename: GSE325414_verified_1115.h5ad
+  evidence: Workbook sheet2 source_h5ad, verified expression and integer-count scan
+GSE333596:
+  slot: X
+  gene_key: gene_symbol
+  filename: GSE333596_verified_1115.h5ad
+  evidence: Workbook sheet2 source_h5ad, verified expression and integer-count scan
+GSE99254:
+  slot: X
+  gene_key: gene_symbol
+  filename: GSE99254_verified_1115.h5ad
+  evidence: https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE99254
+HTAN_MSK_LUAD:
+  slot: X
+  gene_key: feature_name
+  filename: HTAN_MSK_LUAD_verified_1115.h5ad
+  evidence: Workbook sheet2 source_h5ad, verified expression and integer-count scan
+KAP241022:
+  slot: X
+  gene_key: feature_name
+  filename: KAP241022_verified_1115.h5ad
+  evidence: KAP241022; CELLxGENE collection 0bebef1a-4607-4584-9070-dacf89a0d635; original Table S1
+oncogene_211018:
+  slot: X
+  gene_key: gene_symbol
+  filename: oncogene_211018_verified_1115.h5ad
+  evidence: DOI:10.1038/s41388-021-02054-3
+PRJNA591860:
+  slot: layers/counts
+  gene_key: _index
+  filename: PRJNA591860_verified_1115.h5ad
+  evidence: Workbook sheet2 source_h5ad, verified expression and integer-count scan
+zenodo_17342100:
+  slot: X
+  gene_key: gene_symbol
+  filename: zenodo_17342100_verified_1115.h5ad
+  evidence: Zenodo 17342100, Ito et al. 2026; unchanged human NSCLC TS cohort plus G-cohort total-PBMC libraries
+    only
+zenodo6645820:
+  slot: X
+  gene_key: gene_symbol
+  filename: zenodo6645820_verified_1115.h5ad
+  evidence: Zenodo 10.5281/zenodo.6645820
+zenodo22755373:
+  slot: X
+  gene_key: gene_symbol
+  filename: zenodo22755373_verified_1118.h5ad
+  evidence: Cell Ranger filtered feature-barcode raw integer counts; 10x Flex snRNA-seq from FFPE resected tumors
+    | LuCaS+; Zenodo record 22755373
+In House-NSCLC-136:
+  slot: X
+  gene_key: gene_name
+  filename: HJJ_NSCLC_verified_1126.h5ad
+  evidence: Workbook sheet2 source_h5ad, verified expression and integer-count scan
+In House-NSCLC-19:
+  slot: X
+  gene_key: index
+  filename: NG_yyl_verified_1126.h5ad
+  evidence: Workbook sheet2 source_h5ad, verified expression and integer-count scan
+PRJNA634159:
+  slot: X
+  gene_key: feature_name
+  filename: PRJNA634159_verified_1115.h5ad
+  evidence: X contains integer UMI counts reprocessed from the source FASTQ by the Salcher et al. LuCA atlas. This
+    is the atlas QC subset, not every cell reported in the source publication. | https://www.ncbi.nlm.nih.gov/bioproject/PRJNA634159
+    | https://cellxgene.cziscience.com/collections/edb893ee-4066-4128-9aec-5eb2b03f8287

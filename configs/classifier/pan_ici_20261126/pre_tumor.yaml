@@ -1,0 +1,19 @@
+task: pre_tumor
+timepoint: pre
+tissue: solid
+sources:
+  In House-NSCLC-136: all
+  In House-NSCLC-19: all
+  GSE207422: all
+  GSE205335: all
+challenges:
+  GSE317309: human_tumor
+  GSE179994: sorted_t
+expected_R_NR:
+  In House-NSCLC-136: [24, 21]
+  In House-NSCLC-19: [3, 4]
+  GSE207422: [0, 1]
+  GSE205335: [4, 8]
+  GSE179994: [6, 0]
+  GSE317309: [0, 15]
+dev_specimens: 67

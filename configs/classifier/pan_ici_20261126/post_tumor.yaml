@@ -1,0 +1,14 @@
+task: post_tumor
+timepoint: post
+tissue: solid
+sources:
+  In House-NSCLC-136: all
+  In House-NSCLC-19: all
+  GSE207422: all
+  GSE291670: all
+expected_R_NR:
+  In House-NSCLC-136: [45, 48]
+  In House-NSCLC-19: [5, 11]
+  GSE207422: [4, 8]
+  GSE291670: [3, 3]
+dev_specimens: 128

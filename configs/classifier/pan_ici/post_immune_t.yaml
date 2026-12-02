@@ -1,0 +1,13 @@
+task: post_immune_t
+timepoint: post
+tissue: solid
+sources:
+  In House-NSCLC-136: annotated_t
+  In House-NSCLC-19: annotated_t
+  GSE207422: annotated_t
+  GSE243013: all_cd45
+  GSE176021: sorted_t
+  GSE179994: sorted_t
+  GSE229353: all_cd45
+challenges:
+  GSE185204: sorted_t

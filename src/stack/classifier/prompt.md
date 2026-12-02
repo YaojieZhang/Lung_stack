@@ -768,7 +768,6 @@ git_commit_sha
 sampling_code_version
 ```
 
-
 必须保存最终实际使用的精确索引，不能只保存随机种子。
 
 优先使用压缩 .npz。不要把大量索引直接写入 JSON。
@@ -1337,7 +1336,6 @@ layernorm_linear
   * sampling plan hash一致。
 
 允许模型预测因模型 seed 或架构不同而变化。
-
 
 # 25. Engineering constraints
 

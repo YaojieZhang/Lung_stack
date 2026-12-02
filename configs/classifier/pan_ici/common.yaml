@@ -1,0 +1,19 @@
+workbook: /fs/home/zhangyaojie/summary_1124/summary_NSCLC_1124.xlsx
+checkpoint: /data/home/zhangyaojie/Stack/notebooks/tutorial-embed-model/bc_large.ckpt
+genelist: /data/home/zhangyaojie/Stack/notebooks/tutorial-embed-model/basecount_1000per_15000max.pkl
+cache: cache/pan_ici_v3
+output: outputs/classifier/pan_ici_v3
+epochs: 20
+sets_per_patient: 32
+cells_per_set: 256
+sampling_seed: 123
+model_seed: 0
+head_batch: 8
+encode_batch: 1
+dropout: 0.2
+weight_decay: 0.0001
+heads: [layernorm_linear, dropout_linear]
+lrs: [0.00005, 0.0001]
+families: {}
+# Optionally map source-qualified patient IDs onto a verified shared ID.
+patient_crosswalk: {}

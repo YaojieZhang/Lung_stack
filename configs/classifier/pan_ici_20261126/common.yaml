@@ -1,0 +1,37 @@
+workbook: /fs/home/zhangyaojie/summary_1124/summary_NSCLC_1124.xlsx
+checkpoint: /data/home/zhangyaojie/Stack/notebooks/tutorial-embed-model/bc_large.ckpt
+genelist: /data/home/zhangyaojie/Stack/notebooks/tutorial-embed-model/basecount_1000per_15000max.pkl
+cache: cache/pan_ici_20261126
+output: outputs/classifier/pan_ici_20261126
+epochs: 20
+sets_per_patient: 32
+cells_per_set: 256
+sampling_seed: 123
+model_seed: 0
+head_batch: 8
+encode_batch: 1
+dropout: 0.2
+weight_decay: 0.0001
+heads: [layernorm_linear, dropout_linear]
+lrs: [0.00005, 0.0001]
+families: {}
+# Optionally map source-qualified patient IDs onto a verified shared ID.
+patient_crosswalk: {}
+version: '20261126'
+paired_workbook: /fs/home/zhangyaojie/summary_1124/summary_paired_NSCLC_1124.xlsx
+workbook_sha256: 5eac0b5f4508e872dd2922782fb88c1400b864c087226fefee444a5dd20cce34
+paired_sha256: 52c591cc15a22b15b51eb7996961cac5c37cd5328fe168eadc70387e6a35abfa
+gtf: /fs/home/zhangyaojie/SRP439674/sources/refdata-gex-GRCh38-2024-A/genes/genes.gtf.gz
+gtf_sha256: f589e2e8f31221c715548a84b1db12797624ce9f40c371d1544e5116962d5139
+ssl_banned: [GSE317309, GSE179994, GSE185204]
+specimen_crosswalk: {}
+ssl:
+  seed: 1126
+  train_layers: [7, 8]
+  sets_per_patient: 4
+  mask_rate: 0.2
+  lr: 0.00001
+  weight_decay: 0.0001
+  accumulation: 8
+  clip_norm: 1.0
+  precision: fp32
